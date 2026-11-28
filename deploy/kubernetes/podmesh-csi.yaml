@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata:
+  name: csi.meshfs.xavdp.pro
+spec:
+  attachRequired: false
+  podInfoOnMount: true
+  volumeLifecycleModes:
+    - Persistent
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: meshfs-cas
+provisioner: csi.meshfs.xavdp.pro
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: meshfs-worm-snapshots
+driver: csi.meshfs.xavdp.pro
+deletionPolicy: Retain
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: podmesh-csi-controller
+  namespace: kube-system
+spec:
+  serviceName: podmesh-csi-controller
+  replicas: 1
+  selector:
+    matchLabels:
+      app: podmesh-csi-controller
+  template:
+    metadata:
+      labels:
+        app: podmesh-csi-controller
+    spec:
+      hostNetwork: true
+      containers:
+        - name: csi-provisioner
+          image: registry.k8s.io/sig-storage/csi-provisioner:v5.1.0
+          args:
+            - "--csi-address=/csi/csi.sock"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+        - name: csi-snapshotter
+          image: registry.k8s.io/sig-storage/csi-snapshotter:v8.1.0
+          args:
+            - "--csi-address=/csi/csi.sock"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+        - name: podmesh-csi
+          image: ghcr.io/xavdp/podmesh-csi:2.5.4
+          args:
+            - "serve"
+            - "--endpoint=unix:///csi/csi.sock"
+            - "--meshfs-url=http://127.0.0.1:7443"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+            - name: meshfs-data
+              mountPath: /var/lib/meshfs
+      volumes:
+        - name: socket-dir
+          emptyDir: {}
+        - name: meshfs-data
+          hostPath:
+            path: /var/lib/meshfs
+            type: DirectoryOrCreate
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: podmesh-csi-node
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: podmesh-csi-node
+  template:
+    metadata:
+      labels:
+        app: podmesh-csi-node
+    spec:
+      hostNetwork: true
+      containers:
+        - name: node-driver-registrar
+          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.12.0
+          args:
+            - "--csi-address=/csi/csi.sock"
+            - "--kubelet-registration-path=/var/lib/kubelet/plugins/csi.meshfs.xavdp.pro/csi.sock"
+          volumeMounts:
+            - name: plugin-dir
+              mountPath: /csi
+            - name: registration-dir
+              mountPath: /registration
+        - name: podmesh-csi
+          image: ghcr.io/xavdp/podmesh-csi:2.5.4
+          securityContext:
+            privileged: true
+          env:
+            - name: CSI_NODE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          args:
+            - "serve"
+            - "--endpoint=unix:///csi/csi.sock"
+            - "--meshfs-url=http://127.0.0.1:7443"
+          volumeMounts:
+            - name: plugin-dir
+              mountPath: /csi
+            - name: pods-mount-dir
+              mountPath: /var/lib/kubelet/pods
+              mountPropagation: Bidirectional
+            - name: meshfs-data
+              mountPath: /var/lib/meshfs
+              mountPropagation: Bidirectional
+      volumes:
+        - name: plugin-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins/csi.meshfs.xavdp.pro
+            type: DirectoryOrCreate
+        - name: registration-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins_registry
+            type: Directory
+        - name: pods-mount-dir
+          hostPath:
+            path: /var/lib/kubelet/pods
+            type: Directory
+        - name: meshfs-data
+          hostPath:
+            path: /var/lib/meshfs
+            type: DirectoryOrCreate
