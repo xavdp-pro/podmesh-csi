@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! `podmesh-csi` v2.5.4 — Sovereign CSI Specification v1.9 Driver for MeshFS (`csi.meshfs.xavdp.pro`).
+//! `podmesh-csi` v2.5.6 — Sovereign CSI Specification v1.9 Driver for MeshFS (`csi.meshfs.xavdp.pro`).
 //!
 //! Serves native gRPC-over-HTTP/2 (`h2c`) on a Unix Domain Socket (`/csi/csi.sock`) for Kubernetes,
 //! k3s, RKE2, OpenShift, and HashiCorp Nomad, and includes built-in gRPC client commands for live
@@ -25,7 +25,7 @@ use tokio::net::{UnixListener, UnixStream};
 #[derive(Parser, Debug)]
 #[command(
     name = "podmesh-csi",
-    version = "2.5.4",
+    version = "2.5.6",
     about = "Sovereign Container Storage Interface (CSI v1.9) Driver for MeshFS"
 )]
 struct Cli {
@@ -195,7 +195,7 @@ async fn main() {
                     }
                 };
                 println!(
-                    "podmesh-csi v2.5.4 listening on unix://{} | driver=csi.meshfs.xavdp.pro | node={} | meshfs={}",
+                    "podmesh-csi v2.5.6 listening on unix://{} | driver=csi.meshfs.xavdp.pro | node={} | meshfs={}",
                     sock_path.display(),
                     node_id,
                     meshfs_url

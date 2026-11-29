@@ -14,7 +14,7 @@ use std::process::Command;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const DRIVER_NAME: &str = "csi.meshfs.xavdp.pro";
-pub const DRIVER_VERSION: &str = "2.5.4";
+pub const DRIVER_VERSION: &str = "2.5.6";
 pub const DEFAULT_VOLUME_BYTES: i64 = 10 * 1024 * 1024 * 1024; // 10 GiB default PVC size
 
 pub struct CsiDriver {

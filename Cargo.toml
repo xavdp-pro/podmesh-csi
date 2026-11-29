@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 [package]
 name = "podmesh-csi"
-version = "2.5.4"
+version = "2.5.6"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 description = "Sovereign Container Storage Interface (CSI v1.9) Driver for MeshFS (Kubernetes, k3s, RKE2, OpenShift, Nomad)"

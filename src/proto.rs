@@ -329,9 +329,9 @@ mod tests {
 
     #[test]
     fn test_protobuf_roundtrip_csi_plugin_info() {
-        let encoded = encode_plugin_info_response("csi.meshfs.xavdp.pro", "2.5.4");
+        let encoded = encode_plugin_info_response("csi.meshfs.xavdp.pro", "2.5.6");
         let fields = parse_fields(&encoded).unwrap();
         assert_eq!(get_str_field(&fields, 1), "csi.meshfs.xavdp.pro");
-        assert_eq!(get_str_field(&fields, 2), "2.5.4");
+        assert_eq!(get_str_field(&fields, 2), "2.5.6");
     }
 }
